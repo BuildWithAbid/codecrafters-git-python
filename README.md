@@ -1,59 +1,78 @@
-[![progress-banner](https://backend.codecrafters.io/progress/git/4ce10864-a425-49fc-b863-cd9f502578f1)](https://app.codecrafters.io/users/codecrafters-bot?r=2qF)
+[![progress-banner](https://backend.codecrafters.io/progress/git/4ce10864-a425-49fc-b863-cd9f502578f1)](https://app.codecrafters.io/users/BuildWithAbid?r=2qF)
 
-This is a starting point for Python solutions to the
-["Build Your Own Git" Challenge](https://codecrafters.io/challenges/git).
+# Build Your Own Git in Python — a working Git client from scratch
 
-In this challenge, you'll build a small Git implementation that's capable of
-initializing a repository, creating commits and cloning a public repository.
-Along the way we'll learn about the `.git` directory, Git objects (blobs,
-commits, trees etc.), Git's transfer protocols and more.
+A minimal but real Git implementation in pure Python. It can `init` a repository, hash and inflate objects, build trees from a working directory, create commits, and **clone a real repository over the smart HTTP protocol** — pack files, deltas, and all. No `libgit2`, no `git` binary, no third-party Git libraries.
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
+Built in under **48 hours** with [**Claude Code**](https://claude.com/claude-code) while reaching **CodeCrafters Python leaderboard rank #13**.
 
-# Passing the first stage
+> If you searched for *"how does git work internally"*, *"git objects in Python"*, *"git packfile format"*, or *"implement git from scratch"* — this repo is a complete, readable reference.
 
-The entry point for your Git implementation is in `app/main.py`. Study and
-uncomment the relevant code, and push your changes to pass the first stage:
+---
 
-```sh
-git commit -am "pass 1st stage" # any msg
-git push origin master
+## What works
+
+```console
+$ mkdir demo && cd demo
+$ /path/to/your_program.sh init
+Initialized git directory
+
+$ /path/to/your_program.sh hash-object -w README.md
+a1b2c3...
+
+$ /path/to/your_program.sh ls-tree --name-only <tree-sha>
+README.md
+src
+
+$ /path/to/your_program.sh clone https://github.com/codecrafters-io/git-sample-1 cloned
 ```
 
-That's all!
+### Supported commands
 
-# Stage 2 & beyond
+- **`init`** — creates `.git/` with `objects/`, `refs/`, and `HEAD`
+- **`cat-file -p <sha>`** — zlib-inflate and print an object
+- **`hash-object [-w] <file>`** — compute SHA-1 and optionally write the blob
+- **`ls-tree [--name-only] <tree>`** — parse and list tree entries
+- **`write-tree`** — recursively hash a working directory into a tree object
+- **`commit-tree <tree> -p <parent> -m <msg>`** — build a commit object
+- **`clone <url> <dir>`** — real smart-HTTP clone:
+  - `GET /info/refs?service=git-upload-pack` + pkt-line parsing
+  - `POST /git-upload-pack` with `want`/`done` negotiation
+  - pack file parsing (PACK header, entry types 1–7)
+  - **delta resolution** (ref-delta + ofs-delta, with varint offsets and delta-instruction decoding)
+  - tree checkout to the working directory
 
-Note: This section is for stages 2 and beyond.
+### How it's built
 
-1. Ensure you have `uv` installed locally
-1. Run `./your_program.sh` to run your Git implementation, which is implemented
-   in `app/main.py`.
-1. Commit your changes and run `git push origin master` to submit your solution
-   to CodeCrafters. Test output will be streamed to your terminal.
+- Zero dependencies beyond the standard library (`zlib`, `hashlib`, `struct`, `urllib`)
+- One file (`app/main.py`, ~380 lines) — each Git concept maps to a function you can read top-down
 
-# Testing locally
+---
 
-The `your_program.sh` script is expected to operate on the `.git` folder inside
-the current working directory. If you're running this inside the root of this
-repository, you might end up accidentally damaging your repository's `.git`
-folder.
-
-We suggest executing `your_program.sh` in a different folder when testing
-locally. For example:
+## Run it
 
 ```sh
-mkdir -p /tmp/testing && cd /tmp/testing
-/path/to/your/repo/your_program.sh init
+./your_program.sh <command> [args...]
 ```
 
-To make this easier to type out, you could add a
-[shell alias](https://shapeshed.com/unix-alias/):
+Requires `uv` and Python 3.14.
+
+> ⚠️ `your_program.sh` operates on the `.git` in your current directory. Run it inside a scratch folder (e.g. `/tmp/testing`) so you don't touch the real repo.
 
 ```sh
 alias mygit=/path/to/your/repo/your_program.sh
-
 mkdir -p /tmp/testing && cd /tmp/testing
 mygit init
 ```
+
+---
+
+## Why this repo is worth reading
+
+Git's storage model (content-addressed blobs → trees → commits) becomes obvious once you've written it in ~400 lines. The clone path in particular — pkt-lines, packfile format, delta reconstruction — is the part most tutorials skip, and it's all here.
+
+---
+
+## Credits
+
+Part of the [CodeCrafters "Build Your Own Git"](https://codecrafters.io/challenges/git) challenge.
