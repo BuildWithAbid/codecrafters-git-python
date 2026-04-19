@@ -45,6 +45,41 @@ def cmd_cat_file(args):
     sys.stdout.buffer.write(body)
 
 
+def parse_tree(body):
+    entries = []
+    i = 0
+    while i < len(body):
+        space = body.index(b" ", i)
+        mode = body[i:space].decode()
+        null = body.index(b"\x00", space)
+        name = body[space + 1:null].decode()
+        sha = body[null + 1:null + 21].hex()
+        entries.append((mode, name, sha))
+        i = null + 21
+    return entries
+
+
+def cmd_ls_tree(args):
+    name_only = False
+    sha = None
+    for a in args:
+        if a == "--name-only":
+            name_only = True
+        else:
+            sha = a
+    if sha is None:
+        raise RuntimeError("Usage: ls-tree [--name-only] <sha>")
+    kind, _, body = read_object(sha)
+    if kind != "tree":
+        raise RuntimeError(f"not a tree: {sha}")
+    for mode, name, child_sha in parse_tree(body):
+        if name_only:
+            print(name)
+        else:
+            obj_kind = "tree" if mode == "40000" else "blob"
+            print(f"{mode:0>6} {obj_kind} {child_sha}\t{name}")
+
+
 def cmd_hash_object(args):
     write = False
     path = None
@@ -78,6 +113,8 @@ def main():
         cmd_cat_file(args)
     elif command == "hash-object":
         cmd_hash_object(args)
+    elif command == "ls-tree":
+        cmd_ls_tree(args)
     else:
         raise RuntimeError(f"Unknown command #{command}")
 
