@@ -80,6 +80,29 @@ def cmd_ls_tree(args):
             print(f"{mode:0>6} {obj_kind} {child_sha}\t{name}")
 
 
+def write_tree_from_dir(path):
+    entries = []
+    for name in sorted(os.listdir(path)):
+        if name == ".git":
+            continue
+        full = os.path.join(path, name)
+        if os.path.isdir(full):
+            mode = "40000"
+            sha_hex = write_tree_from_dir(full)
+        else:
+            st = os.stat(full)
+            mode = "100755" if st.st_mode & 0o111 else "100644"
+            with open(full, "rb") as f:
+                sha_hex = write_object("blob", f.read())
+        entries.append((mode, name, bytes.fromhex(sha_hex)))
+    body = b"".join(f"{m} {n}".encode() + b"\x00" + s for m, n, s in entries)
+    return write_object("tree", body)
+
+
+def cmd_write_tree(args):
+    print(write_tree_from_dir("."))
+
+
 def cmd_hash_object(args):
     write = False
     path = None
@@ -115,6 +138,8 @@ def main():
         cmd_hash_object(args)
     elif command == "ls-tree":
         cmd_ls_tree(args)
+    elif command == "write-tree":
+        cmd_write_tree(args)
     else:
         raise RuntimeError(f"Unknown command #{command}")
 
