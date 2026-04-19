@@ -103,6 +103,32 @@ def cmd_write_tree(args):
     print(write_tree_from_dir("."))
 
 
+def cmd_commit_tree(args):
+    tree_sha = args[0]
+    parents = []
+    message = ""
+    i = 1
+    while i < len(args):
+        if args[i] == "-p":
+            parents.append(args[i + 1])
+            i += 2
+        elif args[i] == "-m":
+            message = args[i + 1]
+            i += 2
+        else:
+            i += 1
+    author = "Author <author@example.com> 1700000000 +0000"
+    lines = [f"tree {tree_sha}"]
+    for p in parents:
+        lines.append(f"parent {p}")
+    lines.append(f"author {author}")
+    lines.append(f"committer {author}")
+    lines.append("")
+    lines.append(message)
+    body = ("\n".join(lines) + "\n").encode()
+    print(write_object("commit", body))
+
+
 def cmd_hash_object(args):
     write = False
     path = None
@@ -140,6 +166,8 @@ def main():
         cmd_ls_tree(args)
     elif command == "write-tree":
         cmd_write_tree(args)
+    elif command == "commit-tree":
+        cmd_commit_tree(args)
     else:
         raise RuntimeError(f"Unknown command #{command}")
 
